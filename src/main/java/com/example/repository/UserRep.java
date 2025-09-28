@@ -14,6 +14,6 @@ public interface UserRep extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
     boolean existsByEmailAndIdNot(String email, Long id);
-    @Query("SELECT COUNT(u) FROM User u WHERE u.email = :email AND u.id != :id")
-    long countByEmailAndIdNot(@Param("email") String email, @Param("id") Long id);
+//    @Query("SELECT COUNT(u) FROM User u WHERE u.email = :email AND u.id != :id")
+//    long countByEmailAndIdNot(@Param("email") String email, @Param("id") Long id);
 }
