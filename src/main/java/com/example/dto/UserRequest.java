@@ -3,22 +3,22 @@ package com.example.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
-@Schema(description = "User request data")
+@Schema(description = "Запрос для создания или обновления пользователя")
 public class UserRequest {
 
-    @Schema(description = "User's full name", example = "John Doe")
-    @NotBlank(message = "Name is mandatory")
-    @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
+    @Schema(description = "Полное имя пользователя", example = "John Doe")
+    @NotBlank(message = "Имя является обязательным")
+    @Size(min = 2, max = 100, message = "Имя должно быть не меньше 2 и не больше 100 символлов")
     private String name;
 
-    @Schema(description = "User's email address", example = "john.doe@example.com")
-    @Email(message = "Email should be valid")
-    @NotBlank(message = "Email is mandatory")
+    @Schema(description = "Почта пользователя", example = "john.doe@example.com", pattern = "^[A-Za-z0-9+_.-]+@(.+)$")
+    @Email(message = "Почта дб корректна")
+    @NotBlank(message = "Почта обязательна")
     private String email;
 
-    @Schema(description = "User's age", example = "30")
-    @Min(value = 0, message = "Age must be positive")
-    @Max(value = 150, message = "Age must be realistic")
+    @Schema(description = "Возраст пользователя", example = "30")
+    @Min(value = 0, message = "Возраст дб полодителен")
+    @Max(value = 150, message = "Возраст < 150")
     private Integer age;
 
     // Constructors

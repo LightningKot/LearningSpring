@@ -5,26 +5,26 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.time.LocalDateTime;
 
-@Schema(description = "User response data")
+@Schema(description = "Ответ с информацией о пользователе")
 public class UserResponse {
 
-    @Schema(description = "User ID", example = "1")
+    @Schema(description = "ID пользователя", example = "1")
     private Long id;
 
-    @Schema(description = "User's full name", example = "John Doe")
+    @Schema(description = "Полное имя пользователя", example = "John Doe")
     private String name;
 
-    @Schema(description = "User's email address", example = "john.doe@example.com")
+    @Schema(description = "Почта пользователя", example = "john.doe@example.com")
     private String email;
 
-    @Schema(description = "User's age", example = "30")
+    @Schema(description = "Возраст пользователя", example = "30")
     private Integer age;
 
-    @Schema(description = "Creation timestamp")
+    @Schema(description = "Время создания")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdAt;
 
-    @Schema(description = "Last update timestamp")
+    @Schema(description = "Последнее время изменения")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updatedAt;
 
