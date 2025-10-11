@@ -1,6 +1,8 @@
 package com.example.controller;
 
+import com.example.dto.BaseResponse;
 import com.example.dto.UserRequest;
+import com.example.dto.UserResource;
 import com.example.dto.UserResponse;
 import com.example.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +17,34 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.Link;
+import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
+
 import java.util.List;
+
+
+import com.example.dto.*;
+import com.example.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.Link;
+import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 
 @RestController
 @RequestMapping("/qwe_api/manage_users")
@@ -29,36 +58,128 @@ public class UserController {
         this.userService = userService;
     }
 
+//    @Operation(
+//            summary = "\uD83D\uDD88 Получить всех пользователей",
+//            description = "Возвращает список всех пользователей в системе"
+//    )
+//    @ApiResponse(
+//            responseCode = "200",
+//            description = "Список пользователей успешно получен"
+//    )
+//    @GetMapping
+//    public ResponseEntity<List<UserResponse>> getAllUsers() {
+//        List<UserResponse> users = userService.getAllUsers();
+//        return ResponseEntity.ok(users);
+//    }
+
     @Operation(
-            summary = "\uD83D\uDD88 Получить всех пользователей",
-            description = "Возвращает список всех пользователей в системе"
+            summary = "\\uD83D\\uDD88Получить всех пользователей",
+            description = "Возвращает список всех пользователей с HATEOAS ссылками"
     )
-    @ApiResponse(
-            responseCode = "200",
-            description = "Список пользователей успешно получен"
-    )
+    @ApiResponse(responseCode = "200", description = "Список пользователей успешно получен")
     @GetMapping
-    public ResponseEntity<List<UserResponse>> getAllUsers() {
-        List<UserResponse> users = userService.getAllUsers();
-        return ResponseEntity.ok(users);
+    public ResponseEntity<BaseResponse<CollectionModel<UserResource>>> getAllUsers() {
+        List<UserResponse> userResponses = userService.getAllUsers();
+
+        // Конвертируем в ресурсы
+        List<UserResource> userResources = userResponses.stream()
+                .map(this::convertToResource)
+                .collect(Collectors.toList());
+
+        // Создаем коллекцию с ресурсами
+        CollectionModel<UserResource> collection = CollectionModel.of(userResources);
+
+        // HATEOAS ссылки для коллекции
+        List<Link> collectionLinks = List.of(
+                linkTo(methodOn(UserController.class).getAllUsers()).withSelfRel(),
+                linkTo(methodOn(UserController.class).createUser(null)).withRel("create-user")
+        );
+
+        // Добавляем ссылки к коллекции (правильный способ)
+        collection.add(collectionLinks);
+
+        BaseResponse<CollectionModel<UserResource>> response = BaseResponse.success(
+                collection,
+                "Users retrieved successfully",
+                null
+        );
+
+        return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{id}")
-    @Operation( summary = "Получить пользователя по ID", description = "Возвращает информацию о пользователе по его ID")
+//    @GetMapping("/{id}")
+//    @Operation( summary = "Получить пользователя по ID", description = "Возвращает информацию о пользователе по его ID")
+//    @ApiResponses(value = {
+//            @ApiResponse(
+//                    responseCode = "200",
+//                    description = "Пользователь найден",
+//                    content = @Content(schema = @Schema(implementation = BaseResponse.class))
+//            ),
+//            @ApiResponse(
+//                    responseCode = "404",
+//                    description = "Пользователь не найден"
+//            )
+//    })
+//    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
+//        UserResponse user = userService.getUserById(id);
+//        UserResource userResource = convertToResource(user);
+////        return ResponseEntity.ok(user);
+//        // HATEOAS ссылки
+//        List<Link> links = List.of(
+//                linkTo(methodOn(UserController.class).getUserById(id)).withSelfRel(),
+//                linkTo(methodOn(UserController.class).getAllUsers()).withRel("all-users"),
+//                linkTo(methodOn(UserController.class).updateUser(id, null)).withRel("update"),
+//                linkTo(methodOn(UserController.class).deleteUser(id)).withRel("delete"),
+//                linkTo(methodOn(UserController.class).getUserByEmail(userResource.getEmail())).withRel("by-email"),
+//                linkTo(methodOn(UserController.class).createUser(null)).withRel("create-user")
+//        );
+//
+//        BaseResponse<UserResource> response = BaseResponse.success(
+//                userResource,
+//                "User retrieved successfully",
+//                links
+//        );
+//
+//        return ResponseEntity.ok(userResource);
+//    }
+
+    @Operation(
+            summary = "Получить пользователя по ID",
+            description = "Возвращает информацию о пользователе с HATEOAS ссылками для навигации"
+    )
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
                     description = "Пользователь найден",
-                    content = @Content(schema = @Schema(implementation = UserResponse.class))
+                    content = @Content(schema = @Schema(implementation = BaseResponse.class))
             ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Пользователь не найден"
-            )
+            @ApiResponse(responseCode = "404", description = "Пользователь не найден")
     })
-    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
-        UserResponse user = userService.getUserById(id);
-        return ResponseEntity.ok(user);
+    @GetMapping("/{id}")
+    public ResponseEntity<BaseResponse<UserResource>> getUserById(
+            @Parameter(description = "ID пользователя", required = true, example = "1")
+            @PathVariable Long id) {
+
+        UserResponse userResponse = userService.getUserById(id);
+        UserResource userResource = convertToResource(userResponse);
+
+        // HATEOAS ссылки
+        List<Link> links = List.of(
+                linkTo(methodOn(UserController.class).getUserById(id)).withSelfRel(),
+                linkTo(methodOn(UserController.class).getAllUsers()).withRel("all-users"),
+                linkTo(methodOn(UserController.class).updateUser(id, null)).withRel("update"),
+                linkTo(methodOn(UserController.class).deleteUser(id)).withRel("delete"),
+                linkTo(methodOn(UserController.class).getUserByEmail(userResource.getEmail())).withRel("by-email"),
+                linkTo(methodOn(UserController.class).createUser(null)).withRel("create-user")
+        );
+
+        BaseResponse<UserResource> response = BaseResponse.success(
+                userResource,
+                "User retrieved successfully",
+                links
+        );
+
+        return ResponseEntity.ok(response);
     }
 
     @Operation(
@@ -82,29 +203,94 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+//    @Operation(
+//            summary = " \uD83D\uDC4B Создать нового пользователя",
+//            description = "Создает нового пользователя в системе"
+//    )
+//    @ApiResponses(value = {
+//            @ApiResponse(
+//                    responseCode = "200",
+//                    description = "Пользователь успешно создан",
+//                    content = @Content(schema = @Schema(implementation = UserResponse.class))
+//            ),
+//            @ApiResponse(
+//                    responseCode = "400",
+//                    description = "Неверные параметры запроса или пользователь уже существует"
+//            ),
+//            @ApiResponse(
+//                    responseCode = "500",
+//                    description = "Внутренняя ошибка сервера"
+//            )
+//    })
+//    @PostMapping
+//    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserRequest userRequest) {
+//        UserResponse createdUser = userService.createUser(userRequest);
+//
+//        UserResponse userResponse = userService.createUser(userRequest);
+//        UserResource userResource = convertToResource(userResponse);
+//
+//        // HATEOAS ссылки
+//        List<Link> links = List.of(
+//                linkTo(methodOn(UserController.class).createUser(null)).withSelfRel(),
+//                linkTo(methodOn(UserController.class).getUserById(userResource.getId())).withRel("self"),
+//                linkTo(methodOn(UserController.class).getAllUsers()).withRel("all-users"),
+//                linkTo(methodOn(UserController.class).updateUser(userResource.getId(), null)).withRel("update"),
+//                linkTo(methodOn(UserController.class).deleteUser(userResource.getId())).withRel("delete"),
+//                linkTo(methodOn(UserController.class).getUserByEmail(userResource.getEmail())).withRel("by-email")
+////                linkTo(methodOn(EmailController.class).getRoot()).withRel("email-service"),
+////                linkTo(methodOn(TestController.class).getRoot()).withRel("test-endpoints")
+//        );
+//
+//        BaseResponse<UserResource> response = BaseResponse.success(
+//                userResource,
+//                "User created successfully",
+//                links
+//        );
+//        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+//    }
+
     @Operation(
-            summary = " \uD83D\uDC4B Создать нового пользователя",
-            description = "Создает нового пользователя в системе"
+            summary = "\\uD83D\\uDC4B Создать нового пользователя",
+            description = "Создает нового пользователя в системе. Возвращает HATEOAS ссылки для навигации."
     )
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
                     description = "Пользователь успешно создан",
-                    content = @Content(schema = @Schema(implementation = UserResponse.class))
+                    content = @Content(schema = @Schema(implementation = BaseResponse.class))
             ),
             @ApiResponse(
                     responseCode = "400",
                     description = "Неверные параметры запроса или пользователь уже существует"
-            ),
-            @ApiResponse(
-                    responseCode = "500",
-                    description = "Внутренняя ошибка сервера"
             )
     })
     @PostMapping
-    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserRequest userRequest) {
-        UserResponse createdUser = userService.createUser(userRequest);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+    public ResponseEntity<BaseResponse<UserResource>> createUser(
+            @Parameter(description = "Данные нового пользователя", required = true)
+            @Valid @RequestBody UserRequest userRequest) {
+
+        UserResponse userResponse = userService.createUser(userRequest);
+        UserResource userResource = convertToResource(userResponse);
+
+        // HATEOAS ссылки
+        List<Link> links = List.of(
+                linkTo(methodOn(UserController.class).createUser(null)).withSelfRel(),
+                linkTo(methodOn(UserController.class).getUserById(userResource.getId())).withRel("self"),
+                linkTo(methodOn(UserController.class).getAllUsers()).withRel("all-users"),
+                linkTo(methodOn(UserController.class).updateUser(userResource.getId(), null)).withRel("update"),
+                linkTo(methodOn(UserController.class).deleteUser(userResource.getId())).withRel("delete"),
+                linkTo(methodOn(UserController.class).getUserByEmail(userResource.getEmail())).withRel("by-email")
+//                linkTo(methodOn(EmailController.class).getRoot()).withRel("email-service"),
+//                linkTo(methodOn(TestController.class).getRoot()).withRel("test-endpoints")
+        );
+
+        BaseResponse<UserResource> response = BaseResponse.success(
+                userResource,
+                "User created successfully",
+                links
+        );
+
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
@@ -155,5 +341,49 @@ public class UserController {
     public ResponseEntity<Long> getUserCount() {
         long count = userService.getUserCount();
         return ResponseEntity.ok(count);
+    }
+
+    @Operation(
+            summary = "Корневой endpoint пользователей",
+            description = "Возвращает все доступные endpoints для управления пользователями с HATEOAS ссылками"
+    )
+    @ApiResponse(responseCode = "200", description = "Доступные endpoints")
+    @GetMapping("/")
+    public ResponseEntity<BaseResponse<Void>> getRoot() {
+        List<Link> links = List.of(
+                linkTo(methodOn(UserController.class).getRoot()).withSelfRel(),
+                linkTo(methodOn(UserController.class).getAllUsers()).withRel("all-users"),
+                linkTo(methodOn(UserController.class).createUser(null)).withRel("create-user")
+//                linkTo(methodOn(EmailController.class).getRoot()).withRel("email-service"),
+//                linkTo(methodOn(TestController.class).getRoot()).withRel("test-endpoints")
+        );
+
+        BaseResponse<Void> response = BaseResponse.success(
+                null,
+                "User Management API endpoints",
+                links
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    // Вспомогательный метод для конвертации UserResponse в UserResource
+    private UserResource convertToResource(UserResponse userResponse) {
+        UserResource resource = new UserResource(
+                userResponse.getId(),
+                userResponse.getName(),
+                userResponse.getEmail(),
+                userResponse.getCreatedAt(),
+                userResponse.getUpdatedAt()
+        );
+
+        // Добавляем базовые ссылки для ресурса
+        resource.add(
+                linkTo(methodOn(UserController.class).getUserById(userResponse.getId())).withSelfRel(),
+                linkTo(methodOn(UserController.class).updateUser(userResponse.getId(), null)).withRel("update"),
+                linkTo(methodOn(UserController.class).deleteUser(userResponse.getId())).withRel("delete")
+        );
+
+        return resource;
     }
 }
