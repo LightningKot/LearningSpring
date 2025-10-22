@@ -13,42 +13,21 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.Link;
-import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
-
 import java.util.List;
-
-
 import com.example.dto.*;
-import com.example.service.UserService;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.hateoas.CollectionModel;
-import org.springframework.hateoas.Link;
-import org.springframework.hateoas.server.mvc.WebMvcLinkBuilder;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 import java.util.stream.Collectors;
-
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 
 @RestController
 @RequestMapping("/qwe_api/manage_users")
-@Tag(name = "\uD83D\uDCCC User controller", description = "\uD83D\uDCCE User-service API")
+@Tag(name = "\uD83D\uDCCC Юзер контроллер", description = "\uD83D\uDCCE User-service API")
 public class UserController {
     @Autowired
     private final UserService userService;
@@ -73,10 +52,10 @@ public class UserController {
 //    }
 
     @Operation(
-            summary = "\\uD83D\\uDD88Получить всех пользователей",
+            summary = "\uD83D\uDC40Получить всех пользователей",
             description = "Возвращает список всех пользователей с HATEOAS ссылками"
     )
-    @ApiResponse(responseCode = "200", description = "Список пользователей успешно получен")
+    @ApiResponse(responseCode = "200", description = "☑\uFE0Fgood Список пользователей успешно получен")
     @GetMapping
     public ResponseEntity<BaseResponse<CollectionModel<UserResource>>> getAllUsers() {
         List<UserResponse> userResponses = userService.getAllUsers();
@@ -100,7 +79,7 @@ public class UserController {
 
         BaseResponse<CollectionModel<UserResource>> response = BaseResponse.success(
                 collection,
-                "Users retrieved successfully",
+                "✅ Пользователи были успешно восстановлены\n",
                 null
         );
 
@@ -144,13 +123,13 @@ public class UserController {
 //    }
 
     @Operation(
-            summary = "Получить пользователя по ID",
+            summary = "\uD83D\uDD22 Получить пользователя по ID",
             description = "Возвращает информацию о пользователе с HATEOAS ссылками для навигации"
     )
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
-                    description = "Пользователь найден",
+                    description = "☑\uFE0F Пользователь найден",
                     content = @Content(schema = @Schema(implementation = BaseResponse.class))
             ),
             @ApiResponse(responseCode = "404", description = "Пользователь не найден")
@@ -183,7 +162,7 @@ public class UserController {
     }
 
     @Operation(
-            summary = "Поиск пользователя по email",
+            summary = "\uD83D\uDD0D \uD83D\uDCE7 Поиск пользователя по email",
             description = "Находит пользователя по email адресу"
     )
     @ApiResponses(value = {
@@ -250,7 +229,7 @@ public class UserController {
 //    }
 
     @Operation(
-            summary = "\\uD83D\\uDC4B Создать нового пользователя",
+            summary = "⭐Создать нового пользователя",
             description = "Создает нового пользователя в системе. Возвращает HATEOAS ссылки для навигации."
     )
     @ApiResponses(value = {
@@ -295,7 +274,7 @@ public class UserController {
 
     @PutMapping("/{id}")
     @Operation(
-            summary = "Обновить пользователя",
+            summary = "\uD83D\uDD04Обновить пользователя",
             description = "Обновляет информацию о существующем пользователе"
     )
     @ApiResponses(value = {
@@ -318,7 +297,7 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     @Operation(
-            summary = "Удалить пользователя",
+            summary = "❌Удалить пользователя",
             description = "Удаляет пользователя из системы по его идентификатору"
     )
     @ApiResponses(value = {
@@ -337,7 +316,7 @@ public class UserController {
     }
 
     @GetMapping("/count")
-    @Operation(summary = "Получить количество пользователей в системе")
+    @Operation(summary = "\uD83E\uDDEEПолучить количество пользователей в системе")
     public ResponseEntity<Long> getUserCount() {
         long count = userService.getUserCount();
         return ResponseEntity.ok(count);
@@ -385,5 +364,32 @@ public class UserController {
         );
 
         return resource;
+    }
+
+//
+//    @GetMapping("/health")
+//    public String health() {
+//        return "User Service is UP! 🟢";
+//    }
+
+    @GetMapping("/info")
+    public String info() {
+        return "User Service - Eureka Client 📍";
+    }
+
+    // Health check endpoint для тестирования
+    @GetMapping("/health")
+    public ResponseEntity<String> health() {
+        return ResponseEntity.ok("User Service with Circuit Breaker is UP! 🟢⚡");
+    }
+
+    // Endpoint для тестирования Circuit Breaker
+    @GetMapping("/test-circuit-breaker/{id}")
+    public ResponseEntity<UserResponse> testCircuitBreaker(@PathVariable Long id) {
+        //logger.info("🧪 Тестирование Circuit Breaker с ID: {}", id);
+
+        // ID 999 будет вызывать fallback для демонстрации
+        UserResponse user = userService.getUserById(id);
+        return ResponseEntity.ok(user);
     }
 }

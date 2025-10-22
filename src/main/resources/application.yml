@@ -1,6 +1,38 @@
+#spring:
+#  application:
+#    name: user-service
+#  config:
+#    import: optional:configserver:http://localhost:8888
+#  cloud:
+#    config:
+#      uri: http://localhost:8888
+#      fail-fast: true
+#      retry:
+#        initial-interval: 1000
+#        max-attempts: 20
+#      label: main
+#
+#management:
+#  endpoints:
+#    web:
+#      exposure:
+#        include: health,info,refresh,configprops
+#  endpoint:
+#    refresh:
+#      enabled: true
+
+
+server:
+  port: 8081
+
 spring:
   application:
-    name: user-service
+    name: user-service # Уникальное имя сервиса!
+
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        enabled: true
 
   datasource:
     url: jdbc:postgresql://localhost:5432/mydatabase
@@ -18,18 +50,58 @@ spring:
         show_sql: true
     open-in-view: false
 
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/  # 🌐 Адрес Eureka Server
+    register-with-eureka: true  # 📍 Регистрация в Eureka
+    fetch-registry: true  # 📋 Получение реестра сервисов
+    registry-fetch-interval-seconds: 30  # ⏰ Интервал обновления
+
+  instance:
+    prefer-ip-address: true  # 🌐 Использовать IP вместо hostname
+    instance-id: ${spring.cloud.client.ip-address}:${server.port}  # 🆔 Уникальный ID
+    lease-renewal-interval-in-seconds: 30  # 💓 Интервал heartbeat
+    lease-expiration-duration-in-seconds: 90  # ⏳ Время до отметки DOWN
+
+## Actuator endpoints для health checks
+#management:
+#  endpoints:
+#    web:
+#      exposure:
+#        include: health,info,metrics
+#  endpoint:
+#    health:
+#      show-details: always
+
+# Actuator для мониторинга Circuit Breaker
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers
+  endpoint:
+    health:
+      show-details: always
+    circuitbreakers:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+
   sql:
     init:
       platform: postgres
 
-server:
-  port: 8081
 
 logging:
   level:
     com.example.userservice: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.orm.jdbc.bind: TRACE
+    io.github.resilience4j: DEBUG # Логирование событий Circuit Breaker
 
 springdoc:
   api-docs:
